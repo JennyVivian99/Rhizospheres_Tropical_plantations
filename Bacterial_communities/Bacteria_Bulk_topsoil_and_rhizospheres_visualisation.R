@@ -9,6 +9,7 @@ library(dplyr)
 library(dunn.test)
 library(ggplot2)
 library(indicspecies)
+library(plotly)
 
 #### Set seed ####
 set.seed(100)
@@ -194,6 +195,77 @@ plot +
     axis.text.x = element_text(size = 14), 
     axis.text.y = element_text(size = 14)
   )
+
+# Plot in three dimensions
+# Calculate PCoA with 3 dimensions
+t1$cal_ordination(method = "PCoA", ncomp = 3)
+plot_data <- as.data.frame(t1$res_ordination$scores)
+plot_data$ProjectFocus <- as.character(t1$dataset$sample_table[rownames(plot_data), "ProjectFocus"])
+
+# Custom Colors and Shapes maps
+specific_colors <- c(
+"Field2"                          = "#CDC9A5",
+"Saccharum spp."                  = "#BF3EFF", # darkorchid1
+"Acacia mangiumY"                 = "#00BFFF", # deepskyblue1
+"Coccus nucifera"                 = "#8B4513", # chocolate4
+"Imperata cylindrica"             = "#FF0000", # red
+"Field10"                         = "#CDC9A5",
+"Acacia mangiumO"                 = "#00BFFF", # deepskyblue1
+"Mahogany (Swietenia macrophylla)"= "#00CD00", # green3
+"Narra (Pterocarpus indicus)"     = "#0000FF"  # blue
+)
+
+specific_shapes_plotly <- c(
+  "Field2"                          = "square",
+  "Saccharum spp."                  = "square",
+  "Acacia mangiumY"                 = "square",
+  "Coccus nucifera"                 = "square",
+  "Imperata cylindrica"             = "square",
+  "Field10"                         = "circle",
+  "Acacia mangiumO"                 = "circle",
+  "Mahogany (Swietenia macrophylla)"= "circle", 
+  "Narra (Pterocarpus indicus)"     = "circle"
+)
+
+# Build Plotly trace-by-trace to force exact shapes and colors
+plot3D <- plot_ly()
+
+groups <- unique(plot_data$ProjectFocus)
+
+for (grp in groups) {
+  sub_df <- plot_data[plot_data$ProjectFocus == grp, ]
+  
+  plot3D <- plot3D %>% add_trace(
+    data = sub_df,
+    x = ~PCo1, 
+    y = ~PCo2, 
+    z = ~PCo3,
+    name = grp,
+    type = "scatter3d",
+    mode = "markers",
+    marker = list(
+      size = 6,
+      opacity = 0.85,
+      color = unname(specific_colors[grp]),
+      symbol = unname(specific_shapes_plotly[grp])
+    ),
+    text = ~paste("Group:", ProjectFocus),
+    hoverinfo = "text+x+y+z"
+  )
+}
+
+# Add Layout
+plot3D <- plot3D %>% layout(
+  title = "Bacteria communities 2 and 10yo (3D PCoA)",
+  scene = list(
+    xaxis = list(title = 'PCoA 1'),
+    yaxis = list(title = 'PCoA 2'),
+    zaxis = list(title = 'PCoA 3')
+  )
+)
+
+plot3D
+# Add the % by looking at t1$res_ordination
 
 # Return exploring the previous general dataset and compute KW
 t1 <- trans_beta$new(dataset = dataset, group = "ProjectFocus", measure = "jaccard")

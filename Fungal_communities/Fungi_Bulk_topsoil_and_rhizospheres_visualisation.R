@@ -197,7 +197,7 @@ plot<-t1$plot_ordination(plot_color = "ProjectFocus", plot_shape = "ProjectFocus
 
 plot + labs(title="Fungi communities 2 and 10yo")+theme_bw()+theme(axis.title = element_text(size = 16),axis.text.x = element_text(size = 14), 
                                                             # Control the size of the tick mark labels on the Y-axis
-                                                            axis.text.y = element_text(size = 14))+ shape = specific_shapes)
+                                                            axis.text.y = element_text(size = 14)+ shape = specific_shapes)
 
 # Plot with centroids
 plot <- t1$plot_ordination(

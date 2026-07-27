@@ -289,6 +289,104 @@ plot3D <- plot3D %>% layout(
 plot3D
 # Add the % by looking at t1$res_ordination
 
+# Additional 3D plot with lines
+# Calculate PCoA with 3 dimensions
+t1$cal_ordination(method = "PCoA", ncomp = 3)
+plot_data <- as.data.frame(t1$res_ordination$scores)
+plot_data$ProjectFocus <- as.character(t1$dataset$sample_table[rownames(plot_data), "ProjectFocus"])
+
+# Custom Colors and Shapes maps
+specific_colors <- c(
+  "Field2"                          = "#CDC9A5",
+  "Saccharum spp."                  = "#BF3EFF", # darkorchid1
+  "Acacia mangiumY"                 = "#00BFFF", # deepskyblue1
+  "Coccus nucifera"                 = "#8B4513", # chocolate4
+  "Imperata cylindrica"             = "#FF0000", # red
+  "Field10"                         = "#CDC9A5",
+  "Acacia mangiumO"                 = "#00BFFF", # deepskyblue1
+  "Mahogany (Swietenia macrophylla)"= "#00CD00", # green3
+  "Narra (Pterocarpus indicus)"     = "#0000FF"  # blue
+)
+
+specific_shapes_plotly <- c(
+  "Field2"                          = "square",
+  "Saccharum spp."                  = "square",
+  "Acacia mangiumY"                 = "square",
+  "Coccus nucifera"                 = "square",
+  "Imperata cylindrica"             = "square",
+  "Field10"                         = "circle",
+  "Acacia mangiumO"                 = "circle",
+  "Mahogany (Swietenia macrophylla)"= "circle", 
+  "Narra (Pterocarpus indicus)"     = "circle"
+)
+
+# Calculate the centroid (mean) for each group
+centroids <- aggregate(cbind(PCo1, PCo2, PCo3) ~ ProjectFocus, data = plot_data, FUN = mean)
+rownames(centroids) <- centroids$ProjectFocus
+
+# Build Plotly trace-by-trace
+plot3D <- plot_ly()
+groups <- unique(plot_data$ProjectFocus)
+
+for (grp in groups) {
+  sub_df <- plot_data[plot_data$ProjectFocus == grp, ]
+  
+  # Add the markers (Your existing code)
+  plot3D <- plot3D %>% add_trace(
+    data = sub_df,
+    x = ~PCo1, 
+    y = ~PCo2, 
+    z = ~PCo3,
+    name = grp,
+    type = "scatter3d",
+    mode = "markers",
+    marker = list(
+      size = 6,
+      opacity = 0.85,
+      color = unname(specific_colors[grp]),
+      symbol = unname(specific_shapes_plotly[grp])
+    ),
+    text = ~paste("Group:", ProjectFocus),
+    hoverinfo = "text+x+y+z"
+  )
+  
+  # Add dotted lines connecting points to their group centroid
+  # Get the centroid coordinates for this specific group
+  cx <- centroids[grp, "PCo1"]
+  cy <- centroids[grp, "PCo2"]
+  cz <- centroids[grp, "PCo3"]
+  
+  # Loop through each point in the group and draw a line to the centroid
+  for (i in 1:nrow(sub_df)) {
+    plot3D <- plot3D %>% add_trace(
+      x = c(sub_df$PCo1[i], cx),
+      y = c(sub_df$PCo2[i], cy),
+      z = c(sub_df$PCo3[i], cz),
+      type = "scatter3d",
+      mode = "lines",
+      line = list(
+        color = unname(specific_colors[grp]),
+        width = 2,
+        dash = "dot" # Makes the line dotted
+      ),
+      showlegend = FALSE, # Prevents lines from cluttering your legend
+      hoverinfo = "none"  # Prevents annoying popups when hovering over lines
+    )
+  }
+}
+
+# Add Layout
+plot3D <- plot3D %>% layout(
+  title = "Fungi communities 2 and 10yo (3D PCoA)",
+  scene = list(
+    xaxis = list(title = 'PCoA 1'),
+    yaxis = list(title = 'PCoA 2'),
+    zaxis = list(title = 'PCoA 3')
+  )
+)
+
+plot3D
+
 # Return exploring the previous general dataset and compute KW
 t1 <- trans_beta$new(dataset = dataset, group = "ProjectFocus", measure = "jaccard")
 t1$cal_manova(manova_all = F, p_adjust_method = "fdr") # with adjusted values
